@@ -1,0 +1,48 @@
+name: app-ads.txt 확인
+
+# AdMob 크롤러가 보는 그대로 확인한다: 사이트의 app-ads.txt, robots.txt, 스토어에 적힌 개발자 웹사이트,
+# 그리고 파일 속 pub- 번호가 Secrets의 AdMob 앱 ID와 같은지 (ID 자체는 출력하지 않는다).
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 확인
+        env:
+          IOS_APP: ${{ secrets.ADMOB_IOS_APP_ID }}
+          AND_APP: ${{ secrets.ADMOB_ANDROID_APP_ID }}
+        run: |
+          set +e
+          S=$GITHUB_STEP_SUMMARY
+          echo "## app-ads.txt 확인" >> $S
+          for u in https://haru-handon.ohsangplay.com/app-ads.txt http://haru-handon.ohsangplay.com/app-ads.txt https://ohsangplay.com/app-ads.txt; do
+            code=$(curl -sS -L -A "Google-adstxt" -o body.txt -w "%{http_code} %{content_type} 최종=%{url_effective}" "$u")
+            echo "- \`$u\` → $code" >> $S
+            echo "::notice title=$u::$code"
+            if [ -f body.txt ]; then
+              pub=$(grep -o "pub-[0-9]*" body.txt | head -1)
+              echo "  - 줄 수 $(wc -l < body.txt), google.com 줄: $(grep -c '^google.com' body.txt), pub 자릿수 ${#pub}" >> $S
+              [ -n "$IOS_APP" ] && { [ "${IOS_APP#ca-app-pub-}" != "$IOS_APP" ] && ip="pub-$(echo ${IOS_APP#ca-app-pub-} | cut -d'~' -f1)"; [ "$ip" = "$pub" ] && echo "  - iOS AdMob 앱 ID의 pub 번호와 **같음**" >> $S || echo "  - ⚠️ iOS AdMob 앱 ID의 pub 번호와 **다름**" >> $S; }
+              [ -n "$AND_APP" ] && { ap="pub-$(echo ${AND_APP#ca-app-pub-} | cut -d'~' -f1)"; [ "$ap" = "$pub" ] && echo "  - Android AdMob 앱 ID의 pub 번호와 **같음**" >> $S || echo "  - ⚠️ Android AdMob 앱 ID의 pub 번호와 **다름**" >> $S; }
+              rm -f body.txt
+            fi
+          done
+          code=$(curl -sS -L -o robots.txt -w "%{http_code}" https://haru-handon.ohsangplay.com/robots.txt)
+          echo "- robots.txt → $code $( [ "$code" = 200 ] && grep -ci disallow robots.txt ) (404면 막는 것 없음)" >> $S
+          echo "" >> $S
+          echo "### App Store 목록" >> $S
+          curl -sS "https://itunes.apple.com/lookup?bundleId=com.ohsang.util.haruhandon&country=kr" -o lookup.json
+          python3 - <<'PY' >> $S
+          import json
+          d = json.load(open('lookup.json'))
+          if not d.get('resultCount'):
+              print('- 한국 App Store에서 찾지 못함 (아직 공개 전이거나 다른 나라만 출시)')
+          else:
+              r = d['results'][0]
+              print(f"- 앱: {r.get('trackName')} · 버전 {r.get('version')} · 출시 {r.get('releaseDate','')[:10]}")
+              print(f"- 개발자 웹사이트(sellerUrl): `{r.get('sellerUrl')}`  ← AdMob이 app-ads.txt를 찾는 주소")
+              print(f"- 판매자: {r.get('sellerName')}")
+          PY
+          cat $S
