@@ -42,7 +42,9 @@ final class HomeModel: ObservableObject {
 
     // 화면
     @Published var dogamOpen = false
-    @Published var dogamCategory: Category = .money
+    @Published var dogamCategory: Category = .money {
+        didSet { if dogamCategory != oldValue { Stats.shared.log("dogam_cat", k: dogamCategory.statsKey) } }
+    }
     @Published var fakeAd = false
 
     struct Toast: Identifiable, Equatable { let id = UUID(); let text: String }
@@ -75,8 +77,17 @@ final class HomeModel: ObservableObject {
         bonusIsNew = false
     }
 
+    func openDogam(from place: String) {
+        Stats.shared.log("dogam_open", mode: place)
+        dogamOpen = true
+    }
+
+    /// 보상형 버튼이 화면에 나왔을 때 (하루 한 번만 센다)
+    func bonusOffered() { Stats.shared.logOncePerDay("reward_offer") }
+
     func toggleSound() {
         soundOn.toggle()
+        Stats.shared.log("sound", k: soundOn ? "on" : "off")
         store.soundOn = soundOn
         sfx.enabled = soundOn
     }
@@ -90,6 +101,8 @@ final class HomeModel: ObservableObject {
     func openVault() {
         guard phase == .closed else { return }
         phase = .opening
+        Stats.shared.log("game_start", mode: store.attendedToday() ? "again" : "new")
+        Stats.shared.resetOnce("vault")
         Task { await runOpen() }
     }
 
@@ -119,6 +132,7 @@ final class HomeModel: ObservableObject {
         await sleep(500)
 
         let before = store.totalDon()
+        let skipped = store.daysSinceLastAttend()
         let isNew = store.attendToday()
         let after = store.totalDon()
         streak = store.streak()
@@ -131,6 +145,14 @@ final class HomeModel: ObservableObject {
         phase = .open
 
         guard isNew else { return }
+        let st = Stats.shared
+        st.log("game_end", k: Stats.donBucket(after))
+        st.log("streak", k: Stats.streakBucket(streak))
+        if let skipped, skipped > 0 { st.log("comeback", k: Stats.gapBucket(skipped)) }
+        st.log("fortune", mode: "daily", k: fortuneIsNew ? "new" : "dup")
+        if let earned { st.log("label", k: earned.statsKey) }
+        if isNyangMilestone(after) { st.log("nyang", k: after / 10 >= 10 ? "10+" : String(after / 10)) }
+        if tierIndex(after) != tierIndex(before) { st.log("tier_up", k: String(tierIndex(after))) }
         sfx.play(.chime)
         Haptics.confirm()
         flashOnce()
@@ -182,6 +204,7 @@ final class HomeModel: ObservableObject {
     func closeVault() {
         guard phase == .open else { return }
         phase = .closing
+        Stats.shared.log("vault_close")
         Task {
             barResetToken += 1
             withAnimation(.easeInOut(duration: 0.38)) { lift = 0 }
@@ -201,12 +224,14 @@ final class HomeModel: ObservableObject {
     func tapBar(at p: UnitPoint) {
         guard phase == .open else { return }
         burst = Burst(at: p, count: 9)
+        Stats.shared.logOncePer("vault", "bar_tap")
         sfx.play(.ting)
         Haptics.tick()
         shineAt = Date()
     }
 
     func barFlipped() {
+        Stats.shared.logOncePer("vault", "bar_flip")
         sfx.play(.flip)
         Haptics.tick()
         Task {
@@ -218,6 +243,7 @@ final class HomeModel: ObservableObject {
     /* ---------- 광고 보고 문구 하나 더 ---------- */
 
     func askBonus() {
+        Stats.shared.log("reward_click")
         if store.debugFakeAd {
             fakeAd = true
             return
@@ -227,8 +253,10 @@ final class HomeModel: ObservableObject {
                 guard let self else { return }
                 switch result {
                 case .reward: self.grantBonus()
-                case .closed: break
-                case .unavailable: self.show("광고를 불러오지 못했어요. 잠시 후 다시 눌러 주세요")
+                case .closed: Stats.shared.log("reward_skip")
+                case .unavailable:
+                    Stats.shared.log("reward_notready")
+                    self.show("광고를 불러오지 못했어요. 잠시 후 다시 눌러 주세요")
                 }
             }
         }
@@ -242,10 +270,13 @@ final class HomeModel: ObservableObject {
             bonus = f
             bonusIsNew = counts[f.id] == 1
         }
+        Stats.shared.log("reward_done")
+        Stats.shared.log("fortune", mode: "bonus", k: bonusIsNew ? "new" : "dup")
         sfx.play(.chime)
         Haptics.confirm()
         let labelsAfter = store.completedCategories()
         if let earned = Category.allCases.first(where: { labelsAfter.contains($0) && !labels.contains($0) }) {
+            Stats.shared.log("label", k: earned.statsKey)
             freshLabel = earned
             labels = labelsAfter
             show("\(earned.label) 문구를 다 모았어요! 금고에 라벨을 붙였어요")

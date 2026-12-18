@@ -16,7 +16,7 @@ android {
         targetSdk = 36
         // GitHub Actions에서는 실행 번호가 버전 코드가 된다
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = "1.0.0"
+        versionName = "1.1.0"
 
         // AdMob: 디버그는 항상 Google 테스트 ID (내 광고를 직접 누르면 계정이 정지될 수 있어요)
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"

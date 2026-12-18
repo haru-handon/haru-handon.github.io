@@ -34,6 +34,13 @@ class HandonStore(context: Context) {
 
     fun attendedToday(): Boolean = today().toString() in days()
 
+    /** 마지막으로 금을 받은 날부터 어제까지 비운 날 수 (어제 받았으면 0, 기록이 없으면 null) */
+    fun daysSinceLastAttend(): Long? {
+        val last = days().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+            .filter { it < today() }.maxOrNull() ?: return null
+        return java.time.temporal.ChronoUnit.DAYS.between(last, today()) - 1
+    }
+
     /** 오늘 처음 금고를 열었으면 기록하고, 오늘의 문구를 하나 뽑아 도감에 넣은 뒤 true */
     fun attendToday(): Boolean {
         val key = today().toString()

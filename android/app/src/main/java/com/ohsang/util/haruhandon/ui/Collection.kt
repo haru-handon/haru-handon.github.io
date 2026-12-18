@@ -167,7 +167,10 @@ fun CollectionScreen(visible: Boolean, counts: Map<Int, Int>, done: Set<Category
                             size = list.size,
                             complete = c in done,
                             selected = c == selected,
-                            onClick = { selected = c },
+                            onClick = {
+                                if (c != selected) com.ohsang.util.haruhandon.stats.Stats.log("dogam_cat", k = c.name.lowercase())
+                                selected = c
+                            },
                         )
                     }
                 }

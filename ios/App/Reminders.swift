@@ -12,6 +12,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     func ask() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            Task { @MainActor in Stats.shared.log("notif_ask", k: granted ? "granted" : "denied") }
             if granted { DispatchQueue.main.async { self.reschedule() } }
         }
     }
@@ -44,5 +45,12 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([])
+    }
+
+    // 알림을 눌러 들어오면 사용 기록에 notif로 남긴다
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in Stats.shared.entry = "notif" }
+        completionHandler()
     }
 }

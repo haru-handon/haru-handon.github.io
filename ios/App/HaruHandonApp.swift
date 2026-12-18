@@ -29,10 +29,17 @@ struct HaruHandonApp: App {
                     WidgetShots.renderIfRequested()
                     #endif
                 }
+                .onOpenURL { url in
+                    // 위젯을 눌러 들어오면 haruhandon://widget
+                    if url.host == "widget" { Stats.shared.entry = "widget" }
+                }
                 .onChange(of: scenePhase) { phase in
                     if phase == .active {
                         model.reload()
                         Reminders.shared.reschedule()
+                        Stats.shared.onForeground()
+                    } else if phase == .background {
+                        Stats.shared.onBackground()
                     }
                 }
         }

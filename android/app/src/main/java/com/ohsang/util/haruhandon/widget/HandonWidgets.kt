@@ -11,6 +11,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -66,7 +68,7 @@ private fun SmallContent(bar: Bitmap) {
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .clickable(actionStartActivity<MainActivity>()),
+            .clickable(actionStartActivity<MainActivity>(fromWidget)),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -117,7 +119,7 @@ private fun WideContent(bar: Bitmap, opaqueTop: Int, fortune: String) {
         modifier = GlanceModifier
             .fillMaxSize()
             .background(ImageProvider(R.drawable.widget_bg))
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivity<MainActivity>(fromWidget))
             .padding(start = 18.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -148,3 +150,6 @@ class SmallGoldWidgetReceiver : GlanceAppWidgetReceiver() {
 class WideGoldWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WideGoldWidget()
 }
+
+/** 위젯을 눌러 들어온 걸 사용 기록에서 구분하려고 붙인다 (MainActivity.EXTRA_FROM) */
+private val fromWidget = actionParametersOf(ActionParameters.Key<String>(MainActivity.EXTRA_FROM) to "widget")

@@ -42,6 +42,7 @@ private struct HandonEntryView: View {
     var body: some View {
         HandonWidgetView(snap: entry.snap, family: family)
             .padding(isAccessory ? 2 : 0)
+            .widgetURL(URL(string: "haruhandon://widget"))
             .containerBackground(for: .widget) {
                 if isAccessory { Color.clear } else { WidgetSteelBackground() }
             }

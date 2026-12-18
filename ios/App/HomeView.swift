@@ -81,7 +81,7 @@ private struct Header: View {
                             .foregroundStyle(model.soundOn ? Palette.gold : Palette.faint)
                             .padding(.vertical, 4)
                     }
-                    Button { model.dogamOpen = true } label: {
+                    Button { model.openDogam(from: "head") } label: {
                         Text("도감 \(model.collected)/\(Fortunes.all.count)")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Palette.goldHi)
@@ -181,6 +181,7 @@ private struct FortuneCard: View {
                         }
                     }
                     .padding(.top, 6)
+                    .onAppear { model.bonusOffered() }
                 }
             } else {
                 Text("금고를 열면 오늘의 문구가 나와요.").font(.system(size: 13)).foregroundStyle(Palette.faint)
@@ -222,7 +223,7 @@ private struct Foot: View {
             Text(open ? "금괴를 잡고 옆으로 돌리면 뒷면이 보여요" : "하루 한 번 금고를 열면 금 1돈과 문구 하나를 받아요")
                 .font(.system(size: 11.5)).foregroundStyle(Palette.faint)
             HStack(spacing: 10) {
-                Button { model.dogamOpen = true } label: {
+                Button { model.openDogam(from: "foot") } label: {
                     HStack(spacing: 8) {
                         Text("문구 도감").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.goldHi)
                         Text("\(model.collected)/\(Fortunes.all.count)").font(.system(size: 12)).foregroundStyle(Palette.gold)

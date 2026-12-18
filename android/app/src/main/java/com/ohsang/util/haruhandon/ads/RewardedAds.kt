@@ -47,8 +47,8 @@ object RewardedAds {
         )
     }
 
-    /** 광고를 보여준다. 끝까지 보고 닫으면 [onReward], 광고가 없거나 실패하면 [onUnavailable] */
-    fun show(activity: Activity, onReward: () -> Unit, onUnavailable: () -> Unit) {
+    /** 광고를 보여준다. 끝까지 보고 닫으면 [onReward], 중간에 닫으면 [onSkip], 광고가 없거나 실패하면 [onUnavailable] */
+    fun show(activity: Activity, onReward: () -> Unit, onUnavailable: () -> Unit, onSkip: () -> Unit = {}) {
         val current = ad
         if (current == null) {
             onUnavailable()
@@ -59,7 +59,7 @@ object RewardedAds {
         var earned = false
         current.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
-                if (earned) onReward()
+                if (earned) onReward() else onSkip()
                 load(activity)
             }
 

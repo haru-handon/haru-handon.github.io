@@ -21,3 +21,7 @@ DerivedData/
 # OS
 .DS_Store
 Thumbs.db
+
+# 서버 (worker)
+node_modules/
+.wrangler/

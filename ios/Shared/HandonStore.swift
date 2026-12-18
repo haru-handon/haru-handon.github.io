@@ -97,6 +97,19 @@ final class HandonStore {
 
     func attendedToday() -> Bool { days().contains(todayKey()) }
 
+    /// 마지막으로 금을 받은 날부터 어제까지 비운 날 수 (어제 받았으면 0, 기록이 없으면 nil)
+    func daysSinceLastAttend() -> Int? {
+        let today = todayKey()
+        guard let last = days().filter({ $0 < today }).max() else { return nil }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd"
+        guard let a = f.date(from: last), let b = f.date(from: today) else { return nil }
+        return Int((b.timeIntervalSince(a) / 86400).rounded()) - 1
+    }
+
     /// 오늘(또는 어제)부터 거꾸로 이어진 출석 일수
     func streak() -> Int {
         let set = days()

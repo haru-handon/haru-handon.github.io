@@ -4,7 +4,17 @@
 <dict>
 	<key>NSPrivacyTracking</key><false/>
 	<key>NSPrivacyTrackingDomains</key><array/>
-	<key>NSPrivacyCollectedDataTypes</key><array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<!-- 익명 사용 기록 (리포트용 날짜별 횟수). 사용자와 연결하지 않고 추적에 쓰지 않는다 -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key><false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array><string>NSPrivacyCollectedDataTypePurposeAnalytics</string></array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>

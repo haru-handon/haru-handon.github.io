@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ohsang.util.haruhandon.ads.RewardedAds
+import com.ohsang.util.haruhandon.stats.Stats
 import com.ohsang.util.haruhandon.data.Category
 import com.ohsang.util.haruhandon.data.Fortune
 import com.ohsang.util.haruhandon.data.HandonStore
@@ -143,6 +144,8 @@ fun HomeScreen(
     fun openVault() {
         if (phase != Phase.Closed) return
         phase = Phase.Opening
+        Stats.log("game_start", mode = if (store.attendedToday()) "again" else "new")
+        Stats.resetOnce("vault")
         scope.launch {
             val ticking = launch {
                 repeat(19) { i ->
@@ -165,6 +168,7 @@ fun HomeScreen(
             delay(500)
 
             val before = store.totalDon()
+            val skipped = store.daysSinceLastAttend()
             val isNew = store.attendToday()
             val after = store.totalDon()
             streak = store.streak()
@@ -173,6 +177,15 @@ fun HomeScreen(
             fortuneIsNew = isNew && fortune?.let { counts[it.id] == 1 } == true
             val labelsAfter = store.completedCategories()
             val earned = (labelsAfter - labels).firstOrNull()
+            if (isNew) {
+                Stats.log("game_end", k = Stats.donBucket(after))
+                Stats.log("streak", k = Stats.streakBucket(streak))
+                if (skipped != null && skipped > 0) Stats.log("comeback", k = Stats.gapBucket(skipped))
+                Stats.log("fortune", "daily", if (fortuneIsNew) "new" else "dup")
+                earned?.let { Stats.log("label", k = it.name.lowercase()) }
+                if (isNyangMilestone(after)) Stats.log("nyang", k = (after / 10).let { if (it >= 10) "10+" else it.toString() })
+                if (tierIndex(after) != tierIndex(before)) Stats.log("tier_up", k = tierIndex(after).toString())
+            }
             fortuneVisible = true
             phase = Phase.Open
 
@@ -231,11 +244,14 @@ fun HomeScreen(
         counts = store.fortuneCounts()
         bonus = f
         bonusIsNew = counts[f.id] == 1
+        Stats.log("reward_done")
+        Stats.log("fortune", "bonus", if (bonusIsNew) "new" else "dup")
         sfx.play(Sound.CHIME)
         haptics.confirm()
         val labelsAfter = store.completedCategories()
         val earned = (labelsAfter - labels).firstOrNull()
         if (earned != null) {
+            Stats.log("label", k = earned.name.lowercase())
             freshLabel = earned
             labels = labelsAfter
             toast = ToastMsg("${earned.label} 문구를 다 모았어요! 금고에 라벨을 붙였어요")
@@ -246,6 +262,7 @@ fun HomeScreen(
     }
 
     fun askBonus() {
+        Stats.log("reward_click")
         if (store.debugFakeAd()) {
             fakeAd = true
             return
@@ -254,13 +271,18 @@ fun HomeScreen(
         RewardedAds.show(
             activity,
             onReward = ::grantBonus,
-            onUnavailable = { toast = ToastMsg("광고를 불러오지 못했어요. 잠시 후 다시 눌러 주세요") },
+            onUnavailable = {
+                Stats.log("reward_notready")
+                toast = ToastMsg("광고를 불러오지 못했어요. 잠시 후 다시 눌러 주세요")
+            },
+            onSkip = { Stats.log("reward_skip") },
         )
     }
 
     fun closeVault() {
         if (phase != Phase.Open) return
         phase = Phase.Closing
+        Stats.log("vault_close")
         scope.launch {
             launch {
                 motion.angle.animateTo(0f, tween(380))
@@ -284,12 +306,14 @@ fun HomeScreen(
             barRect.top - stageRect.top + fy * barRect.height,
         )
         burstAt(p, 9)
+        Stats.logOncePer("vault", "bar_tap")
         sfx.play(Sound.TING)
         haptics.tick()
         scope.launch { motion.sweep() }
     }
 
     fun flipped() {
+        Stats.logOncePer("vault", "bar_flip")
         sfx.play(Sound.FLIP)
         haptics.tick()
         scope.launch {
@@ -301,14 +325,22 @@ fun HomeScreen(
 
     val tier = tierIndex(shownDon)
 
+    // 보상형 버튼이 보이면 하루 한 번만 센다
+    val bonusShown = fortuneVisible && fortune != null && bonus == null
+    LaunchedEffect(bonusShown) { if (bonusShown) Stats.logOncePerDay("reward_offer") }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Brush.radialGradient(0f to Palette.InkLift, 0.7f to Palette.Ink, 1f to Palette.Ink))
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Header(shownDon, streak, soundOn, counts.count { it.value > 0 }, { dogamOpen = true }) {
+            Header(shownDon, streak, soundOn, counts.count { it.value > 0 }, {
+                Stats.log("dogam_open", "head")
+                dogamOpen = true
+            }) {
                 soundOn = !soundOn
+                Stats.log("sound", k = if (soundOn) "on" else "off")
                 store.soundOn = soundOn
                 sfx.enabled = soundOn
             }
@@ -361,7 +393,10 @@ fun HomeScreen(
                 open = phase == Phase.Open,
                 onClose = ::closeVault,
                 collected = counts.count { it.value > 0 },
-                onOpenDogam = { dogamOpen = true },
+                onOpenDogam = {
+                    Stats.log("dogam_open", "foot")
+                    dogamOpen = true
+                },
             )
 
         }

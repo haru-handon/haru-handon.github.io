@@ -1,0 +1,23 @@
+name = "handon-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+# 서버 주소: https://api.ohsangplay.com/handon (오상플레이 공용 API 도메인을 앱마다 경로로 나눠 쓴다)
+# /handon은 src/routing.ts가 떼고 처리한다.
+routes = [
+  { pattern = "api.ohsangplay.com/handon/*", zone_name = "ohsangplay.com" },
+]
+workers_dev = true
+
+# 사용 기록(익명 날짜별 횟수): 하나만 쓴다 (무료 플랜은 SQLite 기반 클래스)
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "HandonStats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HandonStats"]
+
+[vars]
+# 하루 한돈은 네이티브 앱이라 기록에 Origin이 붙지 않는다. 브라우저에서 보내는 것만 이 목록으로 막는다.
+ALLOWED_ORIGINS = "https://haru-handon.ohsangplay.com,http://localhost,http://127.0.0.1"
