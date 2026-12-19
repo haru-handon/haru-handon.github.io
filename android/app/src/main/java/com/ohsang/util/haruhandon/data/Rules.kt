@@ -40,3 +40,19 @@ fun gramLabel(don: Int): String =
 fun serialLabel(don: Int): String = "No. HD" + don.toString().padStart(6, '0')
 
 fun isNyangMilestone(don: Int): Boolean = don > 0 && don % DON_PER_NYANG == 0
+
+/** 보너스 금이 10돈 단위를 건너뛰어도 축하하도록: before → after 사이에 냥 단위를 넘었나 */
+fun crossedNyang(before: Int, after: Int): Boolean = after > 0 && after / DON_PER_NYANG > before / DON_PER_NYANG
+
+object Rules {
+    /** 연속 출석 표창 (가장 길었던 연속 기록 기준) */
+    val MEDALS = listOf(7, 30, 100)
+
+    /** 연속 N일째 날 더 주는 돈: 30의 배수 +4 (그날 5돈), 7의 배수 +1 (그날 2돈) */
+    fun streakExtra(dayN: Int): Int = when {
+        dayN <= 0 -> 0
+        dayN % 30 == 0 -> 4
+        dayN % 7 == 0 -> 1
+        else -> 0
+    }
+}

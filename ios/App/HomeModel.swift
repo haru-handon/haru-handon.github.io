@@ -46,6 +46,14 @@ final class HomeModel: ObservableObject {
         didSet { if dogamCategory != oldValue { Stats.shared.log("dogam_cat", k: dogamCategory.statsKey) } }
     }
     @Published var fakeAd = false
+    @Published var medals: [Int]
+    @Published var freshMedal: Int?
+    @Published var nextBonus: (days: Int, extra: Int)
+    @Published var plusAmount = 1
+    @Published var notifyOn: Bool
+    @Published var notifyHour: Int
+    @Published var notifyMinute: Int
+    @Published var timeSheet = false
 
     struct Toast: Identifiable, Equatable { let id = UUID(); let text: String }
     struct Burst: Identifiable, Equatable { let id = UUID(); let at: UnitPoint; let count: Int }
@@ -59,7 +67,38 @@ final class HomeModel: ObservableObject {
         labels = s.completedCategories()
         fortune = s.todayFortune()
         bonus = s.bonusFortune()
+        medals = s.medals()
+        nextBonus = s.nextBonus()
+        notifyOn = s.notifyOn
+        notifyHour = s.notifyHour
+        notifyMinute = s.notifyMinute
         Sfx.shared.enabled = s.soundOn
+    }
+
+    /* ---------- 알림 시간 ---------- */
+
+    var notifyText: String { notifyOn ? String(format: "알림 %d:%02d", notifyHour, notifyMinute) : "알림 끔" }
+
+    func pickNotifyTime(_ h: Int, _ m: Int) {
+        store.notifyOn = true
+        store.notifyHour = h
+        store.notifyMinute = m
+        notifyOn = true
+        notifyHour = h
+        notifyMinute = m
+        timeSheet = false
+        Stats.shared.log("notif_time", k: String(format: "%02d:%02d", h, m))
+        show("매일 \(timeLabel(h, m))에 알려 드릴게요")
+        Reminders.shared.ask()
+    }
+
+    func turnOffNotify() {
+        store.notifyOn = false
+        notifyOn = false
+        timeSheet = false
+        Stats.shared.log("notif_time", k: "off")
+        Reminders.shared.reschedule()
+        show("알림을 껐어요")
     }
 
     var collected: Int { counts.keys.filter { Fortunes.of($0) != nil }.count }
@@ -73,6 +112,8 @@ final class HomeModel: ObservableObject {
         labels = store.completedCategories()
         fortune = store.todayFortune()
         bonus = store.bonusFortune()
+        medals = store.medals()
+        nextBonus = store.nextBonus()
         fortuneIsNew = false
         bonusIsNew = false
     }
@@ -149,6 +190,11 @@ final class HomeModel: ObservableObject {
         fortuneIsNew = isNew && (fortune.map { counts[$0.id] == 1 } ?? false)
         let labelsAfter = store.completedCategories()
         let earned = Category.allCases.first { labelsAfter.contains($0) && !labels.contains($0) }
+        let extra = isNew ? store.todayExtra() : 0
+        let medalsAfter = store.medals()
+        let newMedal = medalsAfter.filter { !medals.contains($0) }.max()
+        nextBonus = store.nextBonus()
+        plusAmount = 1 + extra
         withAnimation(.easeOut(duration: 0.3)) { fortuneVisible = true }
         phase = .open
 
@@ -159,7 +205,9 @@ final class HomeModel: ObservableObject {
         if let skipped, skipped > 0 { st.log("comeback", k: Stats.gapBucket(skipped)) }
         st.log("fortune", mode: "daily", k: fortuneIsNew ? "new" : "dup")
         if let earned { st.log("label", k: earned.statsKey) }
-        if isNyangMilestone(after) { st.log("nyang", k: after / 10 >= 10 ? "10+" : String(after / 10)) }
+        if extra > 0 { st.log("streak_bonus", k: String(1 + extra)) }
+        if let newMedal { st.log("medal", k: String(newMedal)) }
+        if crossedNyang(before, after) { st.log("nyang", k: after / 10 >= 10 ? "10+" : String(after / 10)) }
         if tierIndex(after) != tierIndex(before) { st.log("tier_up", k: String(tierIndex(after))) }
         sfx.play(.chime)
         Haptics.confirm()
@@ -171,7 +219,13 @@ final class HomeModel: ObservableObject {
         refreshWidgets()
 
         let upgraded = tierOf(after) != tierOf(before) ? tierOf(after) : nil
-        if isNyangMilestone(after) {
+        // 연속 표창: 처음 받은 날은 문에 리벳을 단다 (문이 닫힐 때 보인다)
+        if let newMedal {
+            medals = medalsAfter
+            freshMedal = newMedal
+        }
+        let bonusMsg: String? = extra > 0 ? "연속 \(streak)일째! 보너스 \(extra)돈 더 입고 · 총 \(donLabel(after))" : nil
+        if crossedNyang(before, after) {
             await sleep(1100)
             sfx.play(.fanfare)
             Haptics.confirm()
@@ -181,7 +235,13 @@ final class HomeModel: ObservableObject {
                 labels = labelsAfter
             }
         } else {
-            show(upgraded.map { "\($0.name)로 업그레이드됐어요!" } ?? "금 1돈 입고! 총 \(donLabel(after))")
+            show(upgraded.map { "\($0.name)로 업그레이드됐어요!" } ?? bonusMsg ?? "금 1돈 입고! 총 \(donLabel(after))")
+            if let newMedal {
+                await sleep(1700)
+                sfx.play(.chime)
+                Haptics.confirm()
+                show("연속 \(newMedal)일 표창! 금고 문에 \(medalName(newMedal)) 리벳을 달았어요")
+            }
             if let earned {
                 await sleep(1700)
                 freshLabel = earned

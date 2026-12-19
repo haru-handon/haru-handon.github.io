@@ -30,7 +30,56 @@ class HandonStore(context: Context) {
     fun days(): Set<String> = prefs.getStringSet(KEY_DAYS, emptySet())?.toSet() ?: emptySet()
 
     /** 모은 금 = 출석한 날 수 (1일 = 1돈) */
-    fun totalDon(): Int = days().size
+    /** 모은 금 = 출석한 날 수 + 연속 보너스로 더 받은 돈 */
+    fun totalDon(): Int = days().size + extraDon().values.sum()
+
+    /** 연속 보너스로 더 받은 돈 (날짜 → 더 받은 돈) */
+    fun extraDon(): Map<String, Int> =
+        (prefs.getString(KEY_EXTRA, null) ?: "").split(',').mapNotNull { part ->
+            val kv = part.split('=')
+            val v = kv.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+            kv[0] to v
+        }.toMap()
+
+    /** 오늘 연속 보너스로 더 받은 돈 (0이면 보너스 없음) */
+    fun todayExtra(): Int = extraDon()[today().toString()] ?: 0
+
+    /** 지금까지 가장 길었던 연속 출석 */
+    fun bestStreak(): Int {
+        val sorted = days().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.sorted()
+        var best = 0
+        var run = 0
+        var prev: LocalDate? = null
+        for (d in sorted) {
+            run = if (prev != null && prev.plusDays(1) == d) run + 1 else 1
+            best = maxOf(best, run)
+            prev = d
+        }
+        return best
+    }
+
+    /** 받은 연속 출석 표창 (7·30·100일) */
+    fun medals(): List<Int> = Rules.MEDALS.filter { bestStreak() >= it }
+
+    /** 오늘 열면(이미 열었으면 내일) 다음 보너스까지 남은 날과 그날 더 받는 돈 */
+    fun nextBonus(): Pair<Int, Int> {
+        val n = streak()
+        val todayDay = if (attendedToday()) n else n + 1
+        var d = if (attendedToday()) n + 1 else n + 1
+        while (Rules.streakExtra(d) == 0) d++
+        return (d - todayDay) to Rules.streakExtra(d)
+    }
+
+    /* ---------- 알림 시간 ---------- */
+    var notifyOn: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_ON, true)
+        set(value) = prefs.edit { putBoolean(KEY_NOTIFY_ON, value) }
+    var notifyHour: Int
+        get() = prefs.getInt(KEY_NOTIFY_HOUR, 8)
+        set(value) = prefs.edit { putInt(KEY_NOTIFY_HOUR, value) }
+    var notifyMinute: Int
+        get() = prefs.getInt(KEY_NOTIFY_MINUTE, 0)
+        set(value) = prefs.edit { putInt(KEY_NOTIFY_MINUTE, value) }
 
     fun attendedToday(): Boolean = today().toString() in days()
 
@@ -49,7 +98,12 @@ class HandonStore(context: Context) {
         val drawn = debugForced(KEY_DEBUG_NEXT) ?: Fortunes.draw()
         val counts = fortuneCounts().toMutableMap()
         counts[drawn.id] = (counts[drawn.id] ?: 0) + 1
+        // 연속 보너스: 오늘이 연속 며칠째인지 보고 더 줄 돈을 정한다 (업데이트 이후 출석부터)
+        val dayN = streak() + 1
+        val extra = Rules.streakExtra(dayN)
+        val extras = extraDon().toMutableMap().apply { if (extra > 0) put(key, extra) }
         prefs.edit {
+            if (extra > 0) putString(KEY_EXTRA, extras.entries.joinToString(",") { "${it.key}=${it.value}" })
             putStringSet(KEY_DAYS, current + key)
             putString(KEY_COUNTS, encode(counts))
             putString(KEY_TODAY_FORTUNE, "$key|${drawn.id}")
@@ -163,5 +217,9 @@ class HandonStore(context: Context) {
         private const val KEY_BONUS = "bonus_fortune"
         private const val KEY_DEBUG_BONUS = "debug_next_bonus"
         private const val KEY_DEBUG_FAKE_AD = "debug_fake_ad"
+        private const val KEY_EXTRA = "streak_extra"
+        private const val KEY_NOTIFY_ON = "notify_on"
+        private const val KEY_NOTIFY_HOUR = "notify_hour"
+        private const val KEY_NOTIFY_MINUTE = "notify_minute"
     }
 }

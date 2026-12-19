@@ -61,6 +61,7 @@ fun VaultStage(
     onDoorTap: () -> Unit,
     modifier: Modifier = Modifier,
     labels: @Composable () -> Unit = {},
+    medals: @Composable () -> Unit = {},
     bar: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -112,6 +113,8 @@ fun VaultStage(
                 // 문 왼쪽 위에 붙은 라벨 (문이 열리면 문과 함께 돌아가 안 보인다)
                 if (abs(doorAngle) < 90f) {
                     Box(Modifier.align(Alignment.TopStart).padding(start = w * 0.07f, top = w * 0.085f)) { labels() }
+                    // 오른쪽 위: 연속 출석 표창 리벳
+                    Box(Modifier.align(Alignment.TopEnd).padding(end = w * 0.07f, top = w * 0.08f)) { medals() }
                 }
             }
 

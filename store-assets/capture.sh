@@ -138,6 +138,34 @@ adb shell "run-as $PKG sh -c 'cat cache/share/*.png'" > "$OUT/33-share-card-both
 adb shell input keyevent KEYCODE_BACK
 if [ "${ONLY_SHARE:-}" = "1" ]; then ls -la "$OUT"; exit 0; fi
 
+# 연속 보너스·표창·알림 시간 미리보기
+seed_dogam 6 "0=1,3=1,4=1,9=1,21=1,24=1" 27
+launch
+shot 40-streak-closed
+adb shell input tap $CX $CY
+sleep 5.2
+shot 41-streak-bonus
+sleep 2.2
+shot 42-streak-medal
+tap_text "금괴 넣기"
+sleep 3
+shot 43-streak-door
+seed_dogam 29 "0=1,3=1,4=1,9=1,21=1,24=1,27=1" 30
+launch
+adb shell input tap $CX $CY
+sleep 4.6
+shot 44-streak30
+sleep 3
+shot 45-streak30-nyang
+ALL=$(python3 -c "print(','.join(f'{i}=1' for i in range(60)))")
+seed_dogam 60 "$ALL" 0
+launch
+shot 46-medals
+tap_text "알림 8:00" 120 300
+sleep 1.5
+shot 47-time
+if [ "${ONLY_STREAK:-}" = "1" ]; then ls -la "$OUT"; exit 0; fi
+
 # 12~17: 문구 도감 — 재물 라벨은 이미 있고, 행운은 하나만 남은 상태에서 그 하나를 뽑는다
 DOGAM="0=2,3=1,4=3,9=1,21=2,24=1,27=1,30=2,38=1,39=1,49=1,53=2,2=1,10=2,12=1,15=1,17=1,20=1,22=2,34=1,40=1,41=1,48=1,5=1,7=1,14=2,25=1,28=1,1=1,6=1,8=1,13=1,23=2,29=1,11=1,16=1,18=2,19=1"
 seed_dogam 52 "$DOGAM" 55

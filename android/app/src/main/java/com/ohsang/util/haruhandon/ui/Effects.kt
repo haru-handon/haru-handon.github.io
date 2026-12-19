@@ -117,7 +117,7 @@ fun GoldFlash(alpha: Float, modifier: Modifier = Modifier) {
 
 /** [progress] 0→1 동안 떠오르며 사라진다. 0 미만이면 숨김. */
 @Composable
-fun PlusOne(progress: Float, modifier: Modifier = Modifier) {
+fun PlusOne(progress: Float, modifier: Modifier = Modifier, amount: Int = 1) {
     if (progress < 0f) return
     val alpha = when {
         progress < 0.2f -> progress / 0.2f
@@ -125,7 +125,7 @@ fun PlusOne(progress: Float, modifier: Modifier = Modifier) {
     }
     val dy = if (progress < 0.2f) 20f * (1f - progress / 0.2f) else -30f * (progress - 0.2f) / 0.8f
     Text(
-        "+1돈",
+        "+${amount}돈",
         modifier = modifier.graphicsLayer {
             this.alpha = alpha
             translationY = dy * density

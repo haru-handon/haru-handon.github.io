@@ -49,6 +49,22 @@ func serialLabel(_ don: Int) -> String { String(format: "No. HD%06d", don) }
 
 func isNyangMilestone(_ don: Int) -> Bool { don > 0 && don % donPerNyang == 0 }
 
+/// 보너스 금이 10돈 단위를 건너뛰어도 축하하도록: before → after 사이에 냥 단위를 넘었나
+func crossedNyang(_ before: Int, _ after: Int) -> Bool { after > 0 && after / donPerNyang > before / donPerNyang }
+
+/// 연속 출석 표창 (가장 길었던 연속 기록 기준)
+let medalDays = [7, 30, 100]
+
+/// 연속 N일째 날 더 주는 돈: 30의 배수 +4 (그날 5돈), 7의 배수 +1 (그날 2돈)
+func streakExtra(_ dayN: Int) -> Int {
+    if dayN <= 0 { return 0 }
+    if dayN % 30 == 0 { return 4 }
+    if dayN % 7 == 0 { return 1 }
+    return 0
+}
+
+func medalName(_ days: Int) -> String { days == 7 ? "은빛" : days == 30 ? "금빛" : "빛나는 금빛" }
+
 /* ---------- 저장 ---------- */
 
 /// 출석 날짜, 모은 문구, 설정. 모두 기기 안(App Group UserDefaults)에만 둔다.
@@ -71,6 +87,10 @@ final class HandonStore {
         static let debugNext = "debug_next_fortune"
         static let debugBonus = "debug_next_bonus"
         static let debugFakeAd = "debug_fake_ad"
+        static let extra = "streak_extra"
+        static let notifyOn = "notify_on"
+        static let notifyHour = "notify_hour"
+        static let notifyMinute = "notify_minute"
     }
 
     /* 날짜 (기기의 현지 자정 기준) */
@@ -93,7 +113,69 @@ final class HandonStore {
 
     func days() -> Set<String> { Set(defaults.stringArray(forKey: Key.days) ?? []) }
 
-    func totalDon() -> Int { days().count }
+    /// 모은 금 = 출석한 날 수 + 연속 보너스로 더 받은 돈
+    func totalDon() -> Int { days().count + extraDon().values.reduce(0, +) }
+
+    /// 연속 보너스로 더 받은 돈 (날짜 → 더 받은 돈)
+    func extraDon() -> [String: Int] {
+        var m: [String: Int] = [:]
+        for part in (defaults.string(forKey: Key.extra) ?? "").split(separator: ",") {
+            let kv = part.split(separator: "=")
+            if kv.count == 2, let v = Int(kv[1]) { m[String(kv[0])] = v }
+        }
+        return m
+    }
+
+    /// 오늘 연속 보너스로 더 받은 돈 (0이면 보너스 없음)
+    func todayExtra() -> Int { extraDon()[todayKey()] ?? 0 }
+
+    /// 지금까지 가장 길었던 연속 출석
+    func bestStreak() -> Int {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd"
+        let dates = days().compactMap { f.date(from: $0) }.sorted()
+        var best = 0, run = 0
+        var prev: Date?
+        for d in dates {
+            if let p = prev, Int((d.timeIntervalSince(p) / 86400).rounded()) == 1 { run += 1 } else { run = 1 }
+            best = max(best, run)
+            prev = d
+        }
+        return best
+    }
+
+    /// 받은 연속 출석 표창 (7·30·100일)
+    func medals() -> [Int] {
+        let best = bestStreak()
+        return medalDays.filter { best >= $0 }
+    }
+
+    /// 다음 보너스까지 남은 날(0 = 오늘)과 그날 더 받는 돈
+    func nextBonus() -> (days: Int, extra: Int) {
+        let n = streak()
+        let opened = attendedToday()
+        let todayDay = opened ? n : n + 1
+        var d = opened ? n + 1 : n + 1
+        while streakExtra(d) == 0 { d += 1 }
+        return (d - todayDay, streakExtra(d))
+    }
+
+    /* 알림 시간 */
+    var notifyOn: Bool {
+        get { defaults.object(forKey: Key.notifyOn) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.notifyOn) }
+    }
+    var notifyHour: Int {
+        get { defaults.object(forKey: Key.notifyHour) as? Int ?? 8 }
+        set { defaults.set(newValue, forKey: Key.notifyHour) }
+    }
+    var notifyMinute: Int {
+        get { defaults.object(forKey: Key.notifyMinute) as? Int ?? 0 }
+        set { defaults.set(newValue, forKey: Key.notifyMinute) }
+    }
 
     func attendedToday() -> Bool { days().contains(todayKey()) }
 
@@ -130,6 +212,13 @@ final class HandonStore {
         let key = todayKey()
         var set = days()
         if set.contains(key) { return false }
+        // 연속 보너스: 오늘이 연속 며칠째인지 보고 더 줄 돈을 정한다 (업데이트 이후 출석부터)
+        let extra = streakExtra(streak() + 1)
+        if extra > 0 {
+            var m = extraDon()
+            m[key] = extra
+            defaults.set(m.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: ","), forKey: Key.extra)
+        }
         set.insert(key)
         let drawn = forced(Key.debugNext) ?? Fortunes.draw()
         var counts = fortuneCounts()
@@ -226,7 +315,7 @@ final class HandonStore {
     #if DEBUG
     /// 캡처용 상태 만들기 (디버그 빌드 + 환경 변수 HANDON_SEED)
     func seed(_ preset: String) {
-        for k in [Key.days, Key.counts, Key.todayFortune, Key.bonus, Key.debugNext, Key.debugBonus] {
+        for k in [Key.days, Key.counts, Key.todayFortune, Key.bonus, Key.debugNext, Key.debugBonus, Key.extra] {
             defaults.removeObject(forKey: k)
         }
         defaults.set(true, forKey: Key.notifyAsked)
@@ -247,6 +336,14 @@ final class HandonStore {
             defaults.set(pastDays(9), forKey: Key.days)
             defaults.set("0=1,3=1,4=1,9=1,21=1,24=1,27=1,30=1,38=1", forKey: Key.counts)
             defaults.set(39, forKey: Key.debugNext)
+        case "streak7":
+            defaults.set(pastDays(6), forKey: Key.days)
+            defaults.set("0=1,3=1,4=1,9=1,21=1,24=1", forKey: Key.counts)
+            defaults.set(27, forKey: Key.debugNext)
+        case "streak30":
+            defaults.set(pastDays(29), forKey: Key.days)
+            defaults.set("0=1,3=1,4=1,9=1,21=1,24=1,27=1", forKey: Key.counts)
+            defaults.set(30, forKey: Key.debugNext)
         case "full":
             defaults.set(pastDays(60), forKey: Key.days)
             defaults.set(Self.encode(Dictionary(uniqueKeysWithValues: (0..<60).map { ($0, 1) })), forKey: Key.counts)

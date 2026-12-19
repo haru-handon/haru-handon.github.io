@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import com.ohsang.util.haruhandon.MainActivity
 import com.ohsang.util.haruhandon.R
 import com.ohsang.util.haruhandon.data.HandonStore
+import com.ohsang.util.haruhandon.data.Rules
 import com.ohsang.util.haruhandon.widget.HandonWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,14 +24,13 @@ import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /**
- * 매일 아침 8시 "오늘의 금 1돈 도착" 알림.
+ * 매일 정한 시간(기본 아침 8시) "오늘의 금 1돈 도착" 알림. 연속 보너스 날엔 그 돈을 알려 준다.
  * 정확한 알람 권한 없이 쓰는 방식이라 몇 분 늦게 올 수 있다.
  * 알림이 울릴 때마다 다음 날 것을 다시 예약하고, 위젯도 새 날짜로 갱신한다.
  */
 object DailyReminder {
     const val CHANNEL_ID = "daily_gold"
     private const val NOTIFICATION_ID = 8
-    private const val HOUR = 8
 
     fun ensureChannel(context: Context) {
         val channel = NotificationChannel(
@@ -43,10 +43,19 @@ object DailyReminder {
 
     fun schedule(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
+        val store = HandonStore(context)
+        if (!store.notifyOn) {
+            am.cancel(alarmIntent(context))
+            return
+        }
         val now = ZonedDateTime.now()
-        var next = now.toLocalDate().atTime(HOUR, 0).atZone(now.zone)
+        var next = now.toLocalDate().atTime(store.notifyHour, store.notifyMinute).atZone(now.zone)
         if (!next.isAfter(now)) next = next.plusDays(1)
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), alarmIntent(context))
+    }
+
+    fun cancel(context: Context) {
+        context.getSystemService(AlarmManager::class.java)?.cancel(alarmIntent(context))
     }
 
     private fun alarmIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -71,7 +80,7 @@ object DailyReminder {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_goldbar)
             .setColor(0xFFDCAE42.toInt())
-            .setContentTitle("오늘의 금 1돈이 도착했어요")
+            .setContentTitle(titleFor(context))
             .setContentText("금고를 열어 오늘의 금과 덕담을 받아가세요.")
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -109,5 +118,14 @@ private fun BroadcastReceiver.refreshWidgets(context: Context) {
         } finally {
             pending.finish()
         }
+    }
+
+    /** 오늘 열면 연속 보너스를 받는 날이면 알림 제목에 알려 준다 */
+    private fun titleFor(context: Context): String {
+        val store = HandonStore(context)
+        if (store.attendedToday()) return "오늘의 금 1돈이 도착했어요"
+        val dayN = store.streak() + 1
+        val extra = Rules.streakExtra(dayN)
+        return if (extra > 0) "연속 ${dayN}일째! 오늘은 금 ${1 + extra}돈이 도착했어요" else "오늘의 금 1돈이 도착했어요"
     }
 }

@@ -50,13 +50,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ohsang.util.haruhandon.ads.RewardedAds
 import com.ohsang.util.haruhandon.stats.Stats
+import com.ohsang.util.haruhandon.notify.DailyReminder
 import com.ohsang.util.haruhandon.share.ShareCard
 import com.ohsang.util.haruhandon.data.Category
 import com.ohsang.util.haruhandon.data.Fortune
 import com.ohsang.util.haruhandon.data.HandonStore
 import com.ohsang.util.haruhandon.data.donLabel
 import com.ohsang.util.haruhandon.data.gramLabel
-import com.ohsang.util.haruhandon.data.isNyangMilestone
+import com.ohsang.util.haruhandon.data.crossedNyang
 import com.ohsang.util.haruhandon.data.nextTier
 import com.ohsang.util.haruhandon.data.tierIndex
 import com.ohsang.util.haruhandon.data.tierOf
@@ -103,6 +104,13 @@ fun HomeScreen(
     var bonus by remember { mutableStateOf<Fortune?>(store.bonusFortune()) }
     var bonusIsNew by remember { mutableStateOf(false) }
     var fakeAd by remember { mutableStateOf(false) }
+    var medals by remember { mutableStateOf(store.medals()) }
+    var freshMedal by remember { mutableStateOf<Int?>(null) }
+    var nextBonus by remember { mutableStateOf(store.nextBonus()) }
+    var plusAmount by remember { mutableIntStateOf(1) }
+    var notifyOn by remember { mutableStateOf(store.notifyOn) }
+    var notifyTime by remember { mutableStateOf(store.notifyHour to store.notifyMinute) }
+    var timeSheet by remember { mutableStateOf(false) }
 
     val dial = remember { Animatable(0f) }
     val door = remember { Animatable(0f) }
@@ -125,6 +133,8 @@ fun HomeScreen(
         fortuneIsNew = false
         bonus = store.bonusFortune()
         bonusIsNew = false
+        medals = store.medals()
+        nextBonus = store.nextBonus()
     }
 
     fun refreshWidgets() {
@@ -179,13 +189,20 @@ fun HomeScreen(
             fortuneIsNew = isNew && fortune?.let { counts[it.id] == 1 } == true
             val labelsAfter = store.completedCategories()
             val earned = (labelsAfter - labels).firstOrNull()
+            val extra = if (isNew) store.todayExtra() else 0
+            val medalsAfter = store.medals()
+            val newMedal = (medalsAfter - medals.toSet()).maxOrNull()
+            nextBonus = store.nextBonus()
+            plusAmount = 1 + extra
             if (isNew) {
+                if (extra > 0) Stats.log("streak_bonus", k = (1 + extra).toString())
+                newMedal?.let { Stats.log("medal", k = it.toString()) }
                 Stats.log("game_end", k = Stats.donBucket(after))
                 Stats.log("streak", k = Stats.streakBucket(streak))
                 if (skipped != null && skipped > 0) Stats.log("comeback", k = Stats.gapBucket(skipped))
                 Stats.log("fortune", "daily", if (fortuneIsNew) "new" else "dup")
                 earned?.let { Stats.log("label", k = it.name.lowercase()) }
-                if (isNyangMilestone(after)) Stats.log("nyang", k = (after / 10).let { if (it >= 10) "10+" else it.toString() })
+                if (crossedNyang(before, after)) Stats.log("nyang", k = (after / 10).let { if (it >= 10) "10+" else it.toString() })
                 if (tierIndex(after) != tierIndex(before)) Stats.log("tier_up", k = tierIndex(after).toString())
             }
             fortuneVisible = true
@@ -206,7 +223,13 @@ fun HomeScreen(
                 refreshWidgets()
 
                 val upgraded = tierOf(after).takeIf { it != tierOf(before) }
-                if (isNyangMilestone(after)) {
+                // 연속 표창: 처음 받은 날은 문에 리벳을 단다 (문이 닫힐 때 보인다)
+                if (newMedal != null) {
+                    medals = medalsAfter
+                    freshMedal = newMedal
+                }
+                val bonusMsg = if (extra > 0) "연속 ${streak}일째! 보너스 ${extra}돈 더 입고 · 총 ${donLabel(after)}" else null
+                if (crossedNyang(before, after)) {
                     delay(1100)
                     sfx.play(Sound.FANFARE)
                     haptics.confirm()
@@ -216,7 +239,13 @@ fun HomeScreen(
                         labels = labelsAfter
                     }
                 } else {
-                    toast = ToastMsg(upgraded?.let { "${it.name}로 업그레이드됐어요!" } ?: "금 1돈 입고! 총 ${donLabel(after)}")
+                    toast = ToastMsg(upgraded?.let { "${it.name}로 업그레이드됐어요!" } ?: bonusMsg ?: "금 1돈 입고! 총 ${donLabel(after)}")
+                    if (newMedal != null) {
+                        delay(1700)
+                        sfx.play(Sound.CHIME)
+                        haptics.confirm()
+                        toast = ToastMsg("연속 ${newMedal}일 표창! 금고 문에 ${medalName(newMedal)} 리벳을 달았어요")
+                    }
                     if (earned != null) {
                         delay(1700)
                         freshLabel = earned
@@ -337,7 +366,7 @@ fun HomeScreen(
             .background(Brush.radialGradient(0f to Palette.InkLift, 0.7f to Palette.Ink, 1f to Palette.Ink))
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Header(shownDon, streak, soundOn, counts.count { it.value > 0 }, {
+            Header(shownDon, streak, nextBonus, soundOn, notifyLabel(notifyOn, notifyTime), { timeSheet = true }, counts.count { it.value > 0 }, {
                 Stats.log("dogam_open", "head")
                 dogamOpen = true
             }) {
@@ -365,6 +394,7 @@ fun HomeScreen(
                     onDoorTap = ::openVault,
                     modifier = Modifier.fillMaxSize(),
                     labels = { VaultLabels(labels, freshLabel) },
+                    medals = { VaultMedals(medals, freshMedal) },
                 ) {
                     InteractiveGoldBar(
                         don = shownDon,
@@ -378,7 +408,7 @@ fun HomeScreen(
                 }
                 GoldFlash(flash.value, Modifier.fillMaxSize())
                 sparks.Layer(Modifier.fillMaxSize())
-                PlusOne(plus.value, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+                PlusOne(plus.value, Modifier.align(Alignment.TopCenter).padding(top = 8.dp), plusAmount)
                 GoldToast(toast, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
             }
 
@@ -411,6 +441,32 @@ fun HomeScreen(
 
         CollectionScreen(dogamOpen, counts, labels, onClose = { dogamOpen = false })
         AdStandIn(fakeAd, onRewarded = ::grantBonus)
+        NotifyTimeSheet(
+            visible = timeSheet,
+            on = notifyOn,
+            time = notifyTime,
+            onPick = { h, m ->
+                store.notifyOn = true
+                store.notifyHour = h
+                store.notifyMinute = m
+                notifyOn = true
+                notifyTime = h to m
+                timeSheet = false
+                Stats.log("notif_time", k = "%02d:%02d".format(h, m))
+                DailyReminder.schedule(context)
+                toast = ToastMsg("매일 ${timeLabel(h, m)}에 알려 드릴게요")
+                onRequestNotification()
+            },
+            onOff = {
+                store.notifyOn = false
+                notifyOn = false
+                timeSheet = false
+                Stats.log("notif_time", k = "off")
+                DailyReminder.cancel(context)
+                toast = ToastMsg("아침 알림을 껐어요")
+            },
+            onDismiss = { timeSheet = false },
+        )
 
         celebration?.let { info ->
             NyangCelebration(
@@ -434,7 +490,10 @@ fun HomeScreen(
 private fun Header(
     don: Int,
     streak: Int,
+    nextBonus: Pair<Int, Int>,
     soundOn: Boolean,
+    notifyText: String,
+    onNotify: () -> Unit,
     collected: Int,
     onOpenDogam: () -> Unit,
     onToggleSound: () -> Unit,
@@ -457,6 +516,19 @@ private fun Header(
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("연속 출석 ${streak}일", color = Palette.Muted, fontSize = 11.sp)
+                Spacer(Modifier.width(8.dp))
+                StreakHint(nextBonus)
+            }
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    notifyText,
+                    color = if (notifyText.endsWith("끔")) Palette.Faint else Palette.Gold,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .clickable(onClick = onNotify)
+                        .padding(vertical = 4.dp),
+                )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     if (soundOn) "효과음 켬" else "효과음 끔",

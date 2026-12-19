@@ -94,6 +94,12 @@ jobs:
           start nyang open ""; at 9; shot i10-nyang
           # 6) 라벨 다섯 개
           start full "" ""; at 5; shot i11-full
+          # 6-1) 연속 7일째: 보너스 2돈 → 은빛 표창 → 금괴 넣고 문에 붙은 리벳
+          start streak7 openclose ""; at 6.5; shot s01-bonus; at 9.5; shot s02-medal; at 17; shot s03-door
+          # 6-2) 연속 30일째: 보너스 5돈 (냥을 넘어 축하)
+          start streak30 open ""; at 6; shot s04-bonus30; at 10; shot s05-nyang
+          # 6-3) 알림 시간
+          start full time ""; at 5; shot s06-time
           # 7) 위젯
           run dogam "" 1; sleep 7
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)

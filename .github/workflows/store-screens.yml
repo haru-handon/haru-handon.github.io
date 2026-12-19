@@ -7,6 +7,10 @@ on:
         description: "공유 카드 화면만 찍기"
         type: boolean
         default: false
+      only_streak:
+        description: "공유 카드 + 연속 보너스·표창·알림 시간 화면만 찍기"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -54,7 +58,7 @@ jobs:
           disk-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: ONLY_SHARE=${{ inputs.only_share && '1' || '0' }} bash store-assets/capture.sh
+          script: ONLY_SHARE=${{ inputs.only_share && '1' || '0' }} ONLY_STREAK=${{ inputs.only_streak && '1' || '0' }} bash store-assets/capture.sh
 
       - uses: actions/upload-artifact@v4
         if: always()

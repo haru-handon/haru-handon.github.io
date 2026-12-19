@@ -61,7 +61,7 @@ enum DebugScript { static let capturing = false }
 
 #if DEBUG
 /// 디버그 빌드 전용: 시뮬레이터에서 장면을 만들어 화면을 찍기 위한 순서
-/// HANDON_SEED = dogam | nyang | full,  HANDON_SCRIPT = open | bonus | dogam | flip
+/// HANDON_SEED = dogam | nyang | full | streak7 | streak30,  HANDON_SCRIPT = open | bonus | dogam | flip | openclose | time
 enum DebugScript {
     /// 시뮬레이터 캡처 중에는 추적 허용 창이 화면을 가리지 않게 묻지 않는다
     static var capturing: Bool { ProcessInfo.processInfo.environment["HANDON_SEED"] != nil }
@@ -90,6 +90,12 @@ enum DebugScript {
                 m.dogamOpen = true
                 await wait(4)
                 m.dogamCategory = .bond
+            case "openclose":
+                m.openVault()
+                await wait(10)
+                m.closeVault()
+            case "time":
+                m.timeSheet = true
             case "flip":
                 m.openVault()
                 await wait(5)

@@ -1,12 +1,11 @@
 import Foundation
 import UserNotifications
 
-/// 매일 아침 8시 "오늘의 금 1돈이 도착했어요" 알림.
+/// 매일 정한 시간(기본 아침 8시) "오늘의 금 1돈이 도착했어요" 알림. 연속 보너스 날엔 그날 받을 금을 알려 준다.
 /// 반복 알림 대신 앞으로 7일치를 예약하고, 앱을 열 때마다 다시 예약한다 (오늘 이미 열었으면 오늘 것은 뺀다).
 final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Reminders()
 
-    private let hour = 8
     private let days = 7
     private let prefix = "daily-gold-"
 
@@ -19,19 +18,27 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     func reschedule() {
         let center = UNUserNotificationCenter.current()
-        let openedToday = HandonStore.shared.attendedToday()
+        let store = HandonStore.shared
+        let openedToday = store.attendedToday()
+        let streak = store.streak()
+        let on = store.notifyOn, hour = store.notifyHour, minute = store.notifyMinute
         center.getNotificationSettings { settings in
-            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
             center.removePendingNotificationRequests(withIdentifiers: (0...self.days).map { self.prefix + String($0) })
+            guard on, settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
             let cal = Calendar.current
             let now = Date()
-            let content = UNMutableNotificationContent()
-            content.title = "하루 한돈"
-            content.body = "오늘의 금 1돈이 도착했어요. 금고를 열어 보세요."
-            content.sound = .default
             for i in 0...self.days {
                 guard let day = cal.date(byAdding: .day, value: i, to: now),
-                      let fire = cal.date(bySettingHour: self.hour, minute: 0, second: 0, of: day) else { continue }
+                      let fire = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day) else { continue }
+                // 매일 이어서 열면 그날이 연속 며칠째인지 → 보너스 날이면 받을 금을 알려 준다
+                let dayN = openedToday ? streak + i : streak + i + 1
+                let extra = streakExtra(dayN)
+                let content = UNMutableNotificationContent()
+                content.title = "하루 한돈"
+                content.body = extra > 0
+                    ? "연속 \(dayN)일째! 오늘은 금 \(1 + extra)돈이 도착했어요. 금고를 열어 보세요."
+                    : "오늘의 금 1돈이 도착했어요. 금고를 열어 보세요."
+                content.sound = .default
                 if i == 0 && (openedToday || fire <= now) { continue }
                 if fire <= now { continue }
                 let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)

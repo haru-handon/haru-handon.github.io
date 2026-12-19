@@ -10,6 +10,8 @@ struct VaultView<Bar: View>: View {
     let showHint: Bool
     let labels: Set<Category>
     let freshLabel: Category?
+    var medals: [Int] = []
+    var freshMedal: Int? = nil
     let onDoorTap: () -> Void
     @ViewBuilder let bar: () -> Bar
 
@@ -28,7 +30,7 @@ struct VaultView<Bar: View>: View {
                     .zIndex(lift > 0.02 ? 4 : 1)
 
                 DoorView(tier: tier, angle: door, dial: dial, lever: lever, showHint: showHint,
-                         labels: labels, freshLabel: freshLabel, width: w)
+                         labels: labels, freshLabel: freshLabel, medals: medals, freshMedal: freshMedal, width: w)
                     .padding(w * 0.055)
                     .frame(width: w, height: h)
                     .rotation3DEffect(.degrees(door), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.45)
@@ -129,6 +131,8 @@ private struct DoorView: View {
     let showHint: Bool
     let labels: Set<Category>
     let freshLabel: Category?
+    var medals: [Int] = []
+    var freshMedal: Int? = nil
     let width: CGFloat
 
     var body: some View {
@@ -144,6 +148,11 @@ private struct DoorView: View {
                 VaultLabels(done: labels, fresh: freshLabel, vertical: true)
                     .padding(.leading, width * 0.07)
                     .padding(.top, width * 0.085)
+                // 오른쪽 위: 연속 출석 표창 리벳
+                VaultMedals(medals: medals, fresh: freshMedal)
+                    .padding(.trailing, width * 0.07)
+                    .padding(.top, width * 0.08)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 DoorBack().scaleEffect(x: -1, y: 1)
             }

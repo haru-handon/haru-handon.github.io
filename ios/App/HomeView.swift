@@ -28,12 +28,18 @@ struct HomeView: View {
                     .transition(.opacity)
                     .zIndex(11)
             }
+            if model.timeSheet {
+                NotifyTimeSheet(model: model)
+                    .transition(.opacity)
+                    .zIndex(11.5)
+            }
             if model.fakeAd {
                 AdStandIn { model.grantBonus() }
                     .zIndex(12)
             }
         }
         .animation(.easeOut(duration: 0.25), value: model.dogamOpen)
+        .animation(.easeOut(duration: 0.22), value: model.timeSheet)
         .preferredColorScheme(.dark)
     }
 
@@ -41,7 +47,8 @@ struct HomeView: View {
         ZStack {
             VaultView(tier: tierIndex(model.shownDon), door: model.door, dial: model.dial, lever: model.lever,
                       lift: model.lift, showHint: model.phase == .closed, labels: model.labels,
-                      freshLabel: model.freshLabel, onDoorTap: model.openVault) {
+                      freshLabel: model.freshLabel, medals: model.medals, freshMedal: model.freshMedal,
+                      onDoorTap: model.openVault) {
                 InteractiveGoldBar(don: model.shownDon, enabled: model.phase == .open, shineAt: model.shineAt,
                                    resetToken: model.barResetToken, flipToken: model.flipToken,
                                    onTap: { p in
@@ -53,7 +60,7 @@ struct HomeView: View {
                 .opacity(model.flash ? 1 : 0)
                 .allowsHitTesting(false)
             SparkLayer(burst: model.burst)
-            PlusOne(token: model.plusOne)
+            PlusOne(token: model.plusOne, amount: model.plusAmount)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.top, 8)
             ToastView(toast: model.toast)
@@ -73,8 +80,17 @@ private struct Header: View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("하루 한돈").font(.serif(21)).foregroundStyle(Palette.goldHi)
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Text("연속 출석 \(model.streak)일").font(.system(size: 11)).foregroundStyle(Palette.muted)
+                    StreakHint(days: model.nextBonus.days, extra: model.nextBonus.extra)
+                }
+                HStack(spacing: 10) {
+                    Button { model.timeSheet = true } label: {
+                        Text(model.notifyText)
+                            .font(.system(size: 11))
+                            .foregroundStyle(model.notifyOn ? Palette.gold : Palette.faint)
+                            .padding(.vertical, 4)
+                    }
                     Button(action: model.toggleSound) {
                         Text(model.soundOn ? "효과음 켬" : "효과음 끔")
                             .font(.system(size: 11))
@@ -291,13 +307,14 @@ struct ToastView: View {
 
 struct PlusOne: View {
     let token: Int
+    var amount = 1
     @State private var start: Date?
 
     var body: some View {
         TimelineView(.animation(paused: start == nil)) { tl in
             let p = start.map { tl.date.timeIntervalSince($0) / 1.6 } ?? 2
             if p <= 1 {
-                Text("+1돈")
+                Text("+\(amount)돈")
                     .font(.serif(28))
                     .foregroundStyle(Palette.goldHi)
                     .shadow(color: Palette.gold.opacity(0.8), radius: 10)
