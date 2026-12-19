@@ -119,13 +119,13 @@ private fun BroadcastReceiver.refreshWidgets(context: Context) {
             pending.finish()
         }
     }
+}
 
-    /** 오늘 열면 연속 보너스를 받는 날이면 알림 제목에 알려 준다 */
-    private fun titleFor(context: Context): String {
-        val store = HandonStore(context)
-        if (store.attendedToday()) return "오늘의 금 1돈이 도착했어요"
-        val dayN = store.streak() + 1
-        val extra = Rules.streakExtra(dayN)
-        return if (extra > 0) "연속 ${dayN}일째! 오늘은 금 ${1 + extra}돈이 도착했어요" else "오늘의 금 1돈이 도착했어요"
-    }
+/** 오늘 열면 연속 보너스를 받는 날이면 알림 제목에 알려 준다 */
+private fun titleFor(context: Context): String {
+    val store = HandonStore(context)
+    if (store.attendedToday()) return "오늘의 금 1돈이 도착했어요"
+    val dayN = store.streak() + 1
+    val extra = Rules.streakExtra(dayN)
+    return if (extra > 0) "연속 ${dayN}일째! 오늘은 금 ${1 + extra}돈이 도착했어요" else "오늘의 금 1돈이 도착했어요"
 }
