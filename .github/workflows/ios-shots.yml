@@ -100,6 +100,8 @@ jobs:
           start streak30 open ""; at 6; shot s04-bonus30; at 10; shot s05-nyang
           # 6-3) 알림 시간
           start full time ""; at 5; shot s06-time
+          # 6-4) 표창 다섯 개 (연속 1000일)
+          start legend "" ""; at 5; shot s07-legend
           # 7) 위젯
           run dogam "" 1; sleep 7
           DATA=$(xcrun simctl get_app_container "$UDID" $BID data)

@@ -164,6 +164,9 @@ shot 46-medals
 tap_text "알림 8:00" 120 300
 sleep 1.5
 shot 47-time
+seed_dogam 1000 "$ALL" 0
+launch
+shot 48-legend
 if [ "${ONLY_STREAK:-}" = "1" ]; then ls -la "$OUT"; exit 0; fi
 
 # 12~17: 문구 도감 — 재물 라벨은 이미 있고, 행운은 하나만 남은 상태에서 그 하나를 뽑는다

@@ -53,7 +53,7 @@ func isNyangMilestone(_ don: Int) -> Bool { don > 0 && don % donPerNyang == 0 }
 func crossedNyang(_ before: Int, _ after: Int) -> Bool { after > 0 && after / donPerNyang > before / donPerNyang }
 
 /// 연속 출석 표창 (가장 길었던 연속 기록 기준)
-let medalDays = [7, 30, 100]
+let medalDays = [7, 30, 100, 500, 1000]
 
 /// 연속 N일째 날 더 주는 돈: 30의 배수 +4 (그날 5돈), 7의 배수 +1 (그날 2돈)
 func streakExtra(_ dayN: Int) -> Int {
@@ -63,7 +63,15 @@ func streakExtra(_ dayN: Int) -> Int {
     return 0
 }
 
-func medalName(_ days: Int) -> String { days == 7 ? "은빛" : days == 30 ? "금빛" : "빛나는 금빛" }
+func medalName(_ days: Int) -> String {
+    switch days {
+    case 7: return "은빛"
+    case 30: return "금빛"
+    case 100: return "빛나는 금빛"
+    case 500: return "홍금빛"
+    default: return "백금빛"
+    }
+}
 
 /* ---------- 저장 ---------- */
 
@@ -147,7 +155,7 @@ final class HandonStore {
         return best
     }
 
-    /// 받은 연속 출석 표창 (7·30·100일)
+    /// 받은 연속 출석 표창 (7·30·100·500·1000일)
     func medals() -> [Int] {
         let best = bestStreak()
         return medalDays.filter { best >= $0 }
@@ -344,6 +352,10 @@ final class HandonStore {
             defaults.set(pastDays(29), forKey: Key.days)
             defaults.set("0=1,3=1,4=1,9=1,21=1,24=1,27=1", forKey: Key.counts)
             defaults.set(30, forKey: Key.debugNext)
+        case "legend":
+            defaults.set(pastDays(1000), forKey: Key.days)
+            defaults.set(Self.encode(Dictionary(uniqueKeysWithValues: (0..<60).map { ($0, 1) })), forKey: Key.counts)
+            defaults.set(0, forKey: Key.debugNext)
         case "full":
             defaults.set(pastDays(60), forKey: Key.days)
             defaults.set(Self.encode(Dictionary(uniqueKeysWithValues: (0..<60).map { ($0, 1) })), forKey: Key.counts)

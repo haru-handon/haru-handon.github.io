@@ -10,7 +10,7 @@ export const EVENTS = [
   'streak', // 금을 받은 날 연속 일수 (k: 1/2/3-6/7-13/14-29/30+)
   'comeback', // 며칠 쉬다가 다시 받음 (k: 쉰 날 1/2-6/7-29/30+)
   'streak_bonus', // 연속 보너스 날 받은 금 (k: 2=7의 배수 날 / 5=30의 배수 날)
-  'medal', // 연속 출석 표창을 처음 받음 (k: 7/30/100)
+  'medal', // 연속 출석 표창을 처음 받음 (k: 7/30/100/500/1000)
   'notif_time', // 알림 시간을 바꿈 (k: HH:MM 또는 off)
   'fortune', // 문구를 받음 (mode: daily/bonus, k: new/dup)
   'label', // 카테고리 문구를 다 모아 라벨 받음 (k: money/luck/bond/steady/ease)

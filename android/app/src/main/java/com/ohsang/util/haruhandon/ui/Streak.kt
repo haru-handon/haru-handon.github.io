@@ -65,11 +65,21 @@ fun StreakHint(next: Pair<Int, Int>) {
 fun medalName(days: Int): String = when (days) {
     7 -> "은빛"
     30 -> "금빛"
-    else -> "빛나는 금빛"
+    100 -> "빛나는 금빛"
+    500 -> "홍금빛"
+    else -> "백금빛"
 }
 
-private val SilverRivet = Brush.radialGradient(listOf(Color(0xFFF4F6F8), Color(0xFFB9BEC5), Color(0xFF6F757D)))
-private val GoldRivet = Brush.radialGradient(listOf(Color(0xFFFFF3C4), Color(0xFFE2B24A), Color(0xFF8A6316)))
+/** 표창 색: 7 은 · 30 금 · 100 빛나는 금 · 500 홍금 · 1000 백금 */
+private class RivetLook(val fill: Brush, val rim: Color, val text: Color, val glow: Color?)
+
+private fun lookOf(days: Int): RivetLook = when (days) {
+    7 -> RivetLook(Brush.radialGradient(listOf(Color(0xFFF4F6F8), Color(0xFFB9BEC5), Color(0xFF6F757D))), Color(0xFF5B626B), Color(0xFF3A3F46), null)
+    30 -> RivetLook(Brush.radialGradient(listOf(Color(0xFFFFF3C4), Color(0xFFE2B24A), Color(0xFF8A6316))), Color(0xFF6E4E12), Color(0xFF5A3D08), null)
+    100 -> RivetLook(Brush.radialGradient(listOf(Color(0xFFFFF8D8), Color(0xFFF0C24E), Color(0xFF9A6E14))), Color(0xFF7A5612), Color(0xFF5A3D08), Color(0xFFFBE7A6))
+    500 -> RivetLook(Brush.radialGradient(listOf(Color(0xFFFFE6DA), Color(0xFFE39A7C), Color(0xFF8E4A35))), Color(0xFF7A3C28), Color(0xFF4E2216), Color(0xFFF6C1A8))
+    else -> RivetLook(Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFDDE7EE), Color(0xFF8C9BA8))), Color(0xFF66727E), Color(0xFF2E3A46), Color(0xFFE8F4FF))
+}
 
 @Composable
 fun VaultMedals(medals: List<Int>, fresh: Int?, modifier: Modifier = Modifier) {
@@ -85,7 +95,8 @@ private fun Rivet(days: Int, isFresh: Boolean) {
         if (isFresh) pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f))
     }
     val big = days >= 100
-    val d = if (big) 24.dp else 19.dp
+    val look = lookOf(days)
+    val d = if (big) 23.dp else 19.dp
     Box(
         Modifier
             .graphicsLayer {
@@ -95,15 +106,15 @@ private fun Rivet(days: Int, isFresh: Boolean) {
                 alpha = pop.value.coerceIn(0f, 1f)
             }
             .size(d)
-            .then(if (big) Modifier.background(Palette.GoldHi.copy(alpha = 0.25f), CircleShape).padding(2.dp) else Modifier)
-            .background(if (days == 7) SilverRivet else GoldRivet, CircleShape)
-            .border(1.dp, if (days == 7) Color(0xFF5B626B) else Color(0xFF6E4E12), CircleShape),
+            .then(if (look.glow != null) Modifier.background(look.glow.copy(alpha = 0.28f), CircleShape).padding(2.dp) else Modifier)
+            .background(look.fill, CircleShape)
+            .border(1.dp, look.rim, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             days.toString(),
-            color = if (days == 7) Color(0xFF3A3F46) else Color(0xFF5A3D08),
-            fontSize = if (big) 8.5.sp else 8.sp,
+            color = look.text,
+            fontSize = if (days >= 1000) 6.5.sp else if (big) 7.5.sp else 8.sp,
             fontFamily = SerifFamily,
             fontWeight = FontWeight.ExtraBold,
         )

@@ -46,7 +46,7 @@ fun crossedNyang(before: Int, after: Int): Boolean = after > 0 && after / DON_PE
 
 object Rules {
     /** 연속 출석 표창 (가장 길었던 연속 기록 기준) */
-    val MEDALS = listOf(7, 30, 100)
+    val MEDALS = listOf(7, 30, 100, 500, 1000)
 
     /** 연속 N일째 날 더 주는 돈: 30의 배수 +4 (그날 5돈), 7의 배수 +1 (그날 2돈) */
     fun streakExtra(dayN: Int): Int = when {

@@ -36,22 +36,31 @@ struct Rivet: View {
     let fresh: Bool
     @State private var shown = false
 
+    /// 표창 색: 7 은 · 30 금 · 100 빛나는 금 · 500 홍금 · 1000 백금
+    private var look: (fill: [Color], rim: Color, text: Color, glow: Color?) {
+        switch days {
+        case 7: return ([Color(hex: 0xF4F6F8), Color(hex: 0xB9BEC5), Color(hex: 0x6F757D)], Color(hex: 0x5B626B), Color(hex: 0x3A3F46), nil)
+        case 30: return ([Color(hex: 0xFFF3C4), Color(hex: 0xE2B24A), Color(hex: 0x8A6316)], Color(hex: 0x6E4E12), Color(hex: 0x5A3D08), nil)
+        case 100: return ([Color(hex: 0xFFF8D8), Color(hex: 0xF0C24E), Color(hex: 0x9A6E14)], Color(hex: 0x7A5612), Color(hex: 0x5A3D08), Color(hex: 0xFBE7A6))
+        case 500: return ([Color(hex: 0xFFE6DA), Color(hex: 0xE39A7C), Color(hex: 0x8E4A35)], Color(hex: 0x7A3C28), Color(hex: 0x4E2216), Color(hex: 0xF6C1A8))
+        default: return ([Color(hex: 0xFFFFFF), Color(hex: 0xDDE7EE), Color(hex: 0x8C9BA8)], Color(hex: 0x66727E), Color(hex: 0x2E3A46), Color(hex: 0xE8F4FF))
+        }
+    }
+
     var body: some View {
-        let silver = days == 7
+        let l = look
         let big = days >= 100
-        let d: CGFloat = big ? 24 : 19
+        let d: CGFloat = big ? 23 : 19
+        let inner = l.glow == nil ? d : d - 4
         ZStack {
-            if big { Circle().fill(Palette.goldHi.opacity(0.25)).frame(width: d, height: d) }
+            if let g = l.glow { Circle().fill(g.opacity(0.28)).frame(width: d, height: d) }
             Circle()
-                .fill(RadialGradient(colors: silver
-                                     ? [Color(hex: 0xF4F6F8), Color(hex: 0xB9BEC5), Color(hex: 0x6F757D)]
-                                     : [Color(hex: 0xFFF3C4), Color(hex: 0xE2B24A), Color(hex: 0x8A6316)],
-                                     center: .init(x: 0.38, y: 0.32), startRadius: 0, endRadius: d * 0.62))
-                .overlay(Circle().stroke(silver ? Color(hex: 0x5B626B) : Color(hex: 0x6E4E12), lineWidth: 1))
-                .frame(width: big ? d - 4 : d, height: big ? d - 4 : d)
+                .fill(RadialGradient(colors: l.fill, center: .init(x: 0.38, y: 0.32), startRadius: 0, endRadius: inner * 0.62))
+                .overlay(Circle().stroke(l.rim, lineWidth: 1))
+                .frame(width: inner, height: inner)
             Text("\(days)")
-                .font(.serif(big ? 8.5 : 8))
-                .foregroundStyle(silver ? Color(hex: 0x3A3F46) : Color(hex: 0x5A3D08))
+                .font(.serif(days >= 1000 ? 6.5 : big ? 7.5 : 8))
+                .foregroundStyle(l.text)
         }
         .frame(width: d, height: d)
         .scaleEffect(fresh && !shown ? 1.8 : 1)

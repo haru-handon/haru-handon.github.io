@@ -58,7 +58,7 @@ class HandonStore(context: Context) {
         return best
     }
 
-    /** 받은 연속 출석 표창 (7·30·100일) */
+    /** 받은 연속 출석 표창 (7·30·100·500·1000일) */
     fun medals(): List<Int> = Rules.MEDALS.filter { bestStreak() >= it }
 
     /** 오늘 열면(이미 열었으면 내일) 다음 보너스까지 남은 날과 그날 더 받는 돈 */
