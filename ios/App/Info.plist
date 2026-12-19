@@ -91,5 +91,7 @@
 			<array><string>haruhandon</string></array>
 		</dict>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>공유 카드 이미지를 사진첩에 저장하려면 허용이 필요해요.</string>
 </dict>
 </plist>

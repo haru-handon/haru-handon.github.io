@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ohsang.util.haruhandon.ads.RewardedAds
 import com.ohsang.util.haruhandon.stats.Stats
+import com.ohsang.util.haruhandon.share.ShareCard
 import com.ohsang.util.haruhandon.data.Category
 import com.ohsang.util.haruhandon.data.Fortune
 import com.ohsang.util.haruhandon.data.HandonStore
@@ -388,6 +390,12 @@ fun HomeScreen(
                 bonusIsNew = bonusIsNew,
                 canBonus = fortuneVisible && fortune != null && bonus == null,
                 onBonus = ::askBonus,
+                onShare = {
+                    fortune?.let { f ->
+                        Stats.log("share_click", k = if (bonus == null) "daily" else "both")
+                        ShareCard.share(context, today, store.totalDon(), f, bonus)
+                    }
+                },
             )
             Foot(
                 open = phase == Phase.Open,
@@ -531,6 +539,7 @@ private fun FortuneCard(
     bonusIsNew: Boolean,
     canBonus: Boolean,
     onBonus: () -> Unit,
+    onShare: () -> Unit,
 ) {
     val dow = today.dayOfWeek.getDisplayName(DateTextStyle.SHORT, Locale.KOREAN)
     Column(
@@ -602,19 +611,33 @@ private fun FortuneCard(
                     fontFamily = SerifFamily,
                     fontWeight = FontWeight.Bold,
                 )
-            } else if (canBonus) {
-                Spacer(Modifier.height(12.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier
-                        .align(Alignment.End)
-                        .border(1.dp, Palette.GoldLo, RoundedCornerShape(16.dp))
-                        .clickable(onClick = onBonus)
-                        .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                        .border(1.dp, Palette.Line, RoundedCornerShape(16.dp))
+                        .clickable(onClick = onShare)
+                        .padding(start = 11.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("▶", color = Palette.Gold, fontSize = 9.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text("광고 보고 문구 하나 더 받기", color = Palette.GoldHi, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    ShareGlyph(Modifier.size(13.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("공유", color = Palette.GoldHi, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.weight(1f))
+                if (canBonus) {
+                    Row(
+                        Modifier
+                            .border(1.dp, Palette.GoldLo, RoundedCornerShape(16.dp))
+                            .clickable(onClick = onBonus)
+                            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("▶", color = Palette.Gold, fontSize = 9.sp)
+                        Spacer(Modifier.width(6.dp))
+                        Text("광고 보고 문구 하나 더 받기", color = Palette.GoldHi, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         } else {
@@ -699,5 +722,25 @@ private fun DogamButton(collected: Int, onClick: () -> Unit) {
         Text("$collected/${com.ohsang.util.haruhandon.data.Fortunes.ALL.size}", color = Palette.Gold, fontSize = 12.sp)
         Spacer(Modifier.width(6.dp))
         Text("›", color = Palette.GoldHi, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** 공유 아이콘 (위로 나가는 화살표 + 상자). 아이콘 라이브러리 없이 직접 그린다 */
+@Composable
+private fun ShareGlyph(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val sw = w * 0.11f
+        val c = Palette.Gold
+        val cap = androidx.compose.ui.graphics.StrokeCap.Round
+        drawLine(c, Offset(w / 2, h * 0.08f), Offset(w / 2, h * 0.62f), sw, cap)
+        drawLine(c, Offset(w / 2, h * 0.08f), Offset(w * 0.3f, h * 0.28f), sw, cap)
+        drawLine(c, Offset(w / 2, h * 0.08f), Offset(w * 0.7f, h * 0.28f), sw, cap)
+        val box = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.32f, h * 0.42f); lineTo(w * 0.14f, h * 0.42f); lineTo(w * 0.14f, h * 0.94f)
+            lineTo(w * 0.86f, h * 0.94f); lineTo(w * 0.86f, h * 0.42f); lineTo(w * 0.68f, h * 0.42f)
+        }
+        drawPath(box, c, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = cap, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }

@@ -77,6 +77,14 @@ final class HomeModel: ObservableObject {
         bonusIsNew = false
     }
 
+    /// 오늘의 문구를 카드 이미지로 만들어 공유 시트를 연다
+    func shareFortune() {
+        guard let f = fortune else { return }
+        Stats.shared.log("share_click", k: bonus == nil ? "daily" : "both")
+        guard let img = ShareCard.render(date: Date(), don: store.totalDon(), fortune: f, bonus: bonus) else { return }
+        ShareSheet.present(image: img, text: "오늘의 재물운 · 하루 한돈\nhttps://haru-handon.ohsangplay.com")
+    }
+
     func openDogam(from place: String) {
         Stats.shared.log("dogam_open", mode: place)
         dogamOpen = true

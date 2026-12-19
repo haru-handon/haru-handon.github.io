@@ -21,6 +21,8 @@ export const EVENTS = [
   'sound', // 소리 켜고 끄기 (k: on/off)
   'notif_ask', // 알림 허용 물음 결과 (k: granted/denied)
   'session', // 한 번 켜서 쓴 시간 (k: lt10s/10-30s/30-60s/1-3m/3m+) — 화면을 벗어날 때
+  'share_click', // 공유 버튼 누름 (k: daily=오늘 문구만 / both=하나 더까지)
+  'share_done', // (iOS) 공유를 끝냄 (k: kakao/instagram/message/save/other)
   'reward_offer', // 보상형 버튼이 보임 (하루 한 번만 셈)
   'reward_click', // 보상형 버튼을 누름
   'reward_notready', // 광고를 불러오지 못함

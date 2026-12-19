@@ -168,9 +168,18 @@ private struct FortuneCard: View {
                     }
                     Text(b.text).font(.serif(15.5)).lineSpacing(5).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    HStack {
-                        Spacer()
+                }
+                HStack(spacing: 8) {
+                    Button(action: model.shareFortune) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "square.and.arrow.up").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.gold)
+                            Text("공유").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.goldHi)
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+                    }
+                    Spacer()
+                    if bonus == nil {
                         Button(action: model.askBonus) {
                             HStack(spacing: 6) {
                                 Text("▶").font(.system(size: 9)).foregroundStyle(Palette.gold)
@@ -179,10 +188,10 @@ private struct FortuneCard: View {
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .overlay(Capsule().stroke(Palette.goldLo, lineWidth: 1))
                         }
+                        .onAppear { model.bonusOffered() }
                     }
-                    .padding(.top, 6)
-                    .onAppear { model.bonusOffered() }
                 }
+                .padding(.top, 6)
             } else {
                 Text("금고를 열면 오늘의 문구가 나와요.").font(.system(size: 13)).foregroundStyle(Palette.faint)
             }

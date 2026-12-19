@@ -35,6 +35,11 @@ enum WidgetShots {
                                    startPoint: .top, endPoint: .bottom))
         save(home, "home")
 
+        // 공유 카드: 오늘 문구만 / 하나 더까지
+        let f1 = Fortunes.all[3], f2 = Fortunes.all[27]
+        save(ShareCard(date: Date(), don: 23, fortune: f1, bonus: nil), "share-1")
+        save(ShareCard(date: Date(), don: 23, fortune: f2, bonus: Fortunes.all[50]), "share-2")
+
         // 잠금 화면 모양: 원형·직사각형
         let lock = VStack(spacing: 6) {
             Text("11월 18일 수요일").font(.system(size: 17, weight: .semibold))
