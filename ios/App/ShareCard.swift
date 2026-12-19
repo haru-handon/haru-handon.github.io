@@ -28,7 +28,10 @@ struct ShareCard: View {
                 .resizable().scaledToFit()
                 .frame(height: barHeight * 1.2)
                 .background(
-                    RadialGradient(colors: [Palette.gold.opacity(0.28), .clear], center: .center, startRadius: 4, endRadius: barHeight * 0.85)
+                    // 둥글게 번지는 빛: 원 크기 = 그라디언트 끝 반지름의 두 배라 가장자리에서 완전히 사라진다
+                    Circle()
+                        .fill(RadialGradient(colors: [Palette.gold.opacity(0.28), .clear], center: .center, startRadius: 4, endRadius: barHeight * 0.85))
+                        .frame(width: barHeight * 1.7, height: barHeight * 1.7)
                 )
                 .padding(.top, 10)
 
