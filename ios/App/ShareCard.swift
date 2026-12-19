@@ -32,7 +32,7 @@ struct ShareCard: View {
                 )
                 .padding(.top, 10)
 
-            line(fortune, size: bonus == nil ? 19 : 16.5, title: nil)
+            line(fortune, size: bonus == nil ? 18 : 16.5, title: nil)
                 .padding(.top, 8)
             if let b = bonus {
                 Rectangle().fill(Palette.line).frame(width: 120, height: 1).padding(.top, 14)

@@ -125,7 +125,7 @@ adb shell input tap $CX $CY
 sleep 7
 shot 30-share-btn
 tap_text "공유" 200 1426
-sleep 3
+sleep 7
 shot 31-share-sheet
 adb shell "run-as $PKG sh -c 'cat cache/share/*.png'" > "$OUT/32-share-card.png"
 adb shell input keyevent KEYCODE_BACK

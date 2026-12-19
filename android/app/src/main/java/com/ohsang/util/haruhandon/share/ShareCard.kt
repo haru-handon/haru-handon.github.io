@@ -75,7 +75,7 @@ object ShareCard {
         c.drawBitmap(bar, null, RectF(cx - bw / 2, y, cx + bw / 2, y + boxH), Paint(Paint.FILTER_BITMAP_FLAG))
         y += boxH
 
-        y = fortuneBlock(c, fortune, null, if (bonus == null) 19f else 16.5f, y + 8 * U)
+        y = fortuneBlock(c, fortune, null, if (bonus == null) 18f else 16.5f, y + 8 * U)
         if (bonus != null) {
             y += 14 * U
             c.drawRect(cx - 60 * U, y, cx + 60 * U, y + U, Paint().apply { color = LINE })
@@ -119,11 +119,20 @@ object ShareCard {
         // 문구 (가운데 정렬, 줄바꿈)
         val tp = paint(sizePt * U, TEXT, serif)
         val width = (W - 2 * 36 * U).toInt()
-        val layout = StaticLayout.Builder.obtain(f.text, 0, f.text.length, tp, width)
+        val builder = StaticLayout.Builder.obtain(f.text, 0, f.text.length, tp, width)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(sizePt * U * 0.38f, 1f)
             .setIncludePad(false)
-            .build()
+            .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
+        // 한글은 글자 단위가 아니라 어절 단위로 줄을 바꾼다 ("요."만 홀로 내려가지 않게)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            builder.setLineBreakConfig(
+                android.graphics.text.LineBreakConfig.Builder()
+                    .setLineBreakWordStyle(android.graphics.text.LineBreakConfig.LINE_BREAK_WORD_STYLE_PHRASE)
+                    .build()
+            )
+        }
+        val layout = builder.build()
         val ty = top + chipH + 8 * U
         c.save(); c.translate(36 * U, ty); layout.draw(c); c.restore()
         return ty + layout.height
