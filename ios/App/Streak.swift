@@ -25,7 +25,8 @@ struct VaultMedals: View {
     let fresh: Int?
 
     var body: some View {
-        HStack(spacing: 4) {
+        // 왼쪽 라벨처럼 세로로 쌓는다 (다섯 개가 가로로 서면 다이얼 표시에 닿는다)
+        VStack(spacing: 3) {
             ForEach(medals, id: \.self) { Rivet(days: $0, fresh: $0 == fresh) }
         }
     }
@@ -58,7 +59,7 @@ struct Rivet: View {
                 .fill(RadialGradient(colors: l.fill, center: .init(x: 0.38, y: 0.32), startRadius: 0, endRadius: inner * 0.62))
                 .overlay(Circle().stroke(l.rim, lineWidth: 1))
                 .frame(width: inner, height: inner)
-            Text("\(days)")
+            Text(verbatim: String(days))
                 .font(.serif(days >= 1000 ? 6.5 : big ? 7.5 : 8))
                 .foregroundStyle(l.text)
         }

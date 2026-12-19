@@ -83,7 +83,8 @@ private fun lookOf(days: Int): RivetLook = when (days) {
 
 @Composable
 fun VaultMedals(medals: List<Int>, fresh: Int?, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // 왼쪽 라벨처럼 세로로 쌓는다 (다섯 개가 가로로 서면 다이얼 표시에 닿는다)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         medals.forEach { Rivet(it, isFresh = it == fresh) }
     }
 }

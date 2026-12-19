@@ -150,8 +150,8 @@ private struct DoorView: View {
                     .padding(.top, width * 0.085)
                 // 오른쪽 위: 연속 출석 표창 리벳
                 VaultMedals(medals: medals, fresh: freshMedal)
-                    .padding(.trailing, width * 0.12)
-                    .padding(.top, width * 0.075)
+                    .padding(.trailing, width * 0.075)
+                    .padding(.top, width * 0.085)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 DoorBack().scaleEffect(x: -1, y: 1)
